@@ -6,7 +6,7 @@ const posts = [
     content: "Refactored a legacy component today. Small wins matter.",
     likes: 18,
     comments: 3,
-    timestamp: "2024-01-12"
+    timestamp: "2024-01-12",
   },
   {
     id: 2,
@@ -15,7 +15,7 @@ const posts = [
     content: "Design systems save more time than they take to build.",
     likes: 42,
     comments: 7,
-    timestamp: "2024-01-10"
+    timestamp: "2024-01-10",
   },
   {
     id: 3,
@@ -24,8 +24,8 @@ const posts = [
     content: "Strong communication is the most underrated leadership skill.",
     likes: 30,
     comments: 5,
-    timestamp: "2024-01-09"
-  }
+    timestamp: "2024-01-09",
+  },
 ];
 
 const feed = document.getElementById("feed");
@@ -84,7 +84,7 @@ function renderFeed(list) {
       <p>${post.content}</p>
 
       <div class="post-actions">
-        <button class="${liked ? 'liked' : ''}" data-id="${post.id}">👍 ${liked ? 'Unlike' : 'Like'} (${post.likes})</button>
+        <button class="${liked ? "liked" : ""}" data-id="${post.id}">👍 ${liked ? "Unlike" : "Like"} (${post.likes})</button>
         <button>💬 ${post.comments} Comments</button>
       </div>
     `;
@@ -95,14 +95,36 @@ function renderFeed(list) {
 
 // Like button logic
 feed.addEventListener("click", event => {
-  // TODO: Implement like button click handler
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+
+  const postId = Number(button.dataset.id);
+  const post = posts.find(post => post.id === postId);
+  if (!post) return;
+
+  const userActions = getUserActions();
+  const liked = userActions[postId]?.liked === true;
+
+  if (liked) {
+    post.likes = Math.max(0, post.likes - 1);
+    userActions[postId] = { ...userActions[postId], liked: false };
+  } else {
+    post.likes += 1;
+    userActions[postId] = { ...userActions[postId], liked: true };
+  }
+
+  saveLikes();
+  setUserActions(userActions);
+  applyFilterAndSort();
 });
 
 function applySorting(list, sortBy) {
   if (sortBy === "likes") {
     return [...list].sort((a, b) => b.likes - a.likes);
   } else if (sortBy === "recent") {
-    return [...list].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    return [...list].sort(
+      (a, b) => new Date(b.timestamp) - new Date(a.timestamp),
+    );
   }
   return list;
 }
@@ -111,13 +133,13 @@ function applySorting(list, sortBy) {
 function applyFilterAndSort() {
   const selectedRole = filterRole.value;
   const sortBy = sortPosts.value;
-  
+
   // First filter
   let filteredPosts = posts;
   if (selectedRole && selectedRole !== "all") {
     filteredPosts = posts.filter(post => post.role === selectedRole);
   }
-  
+
   // Then sort
   const finalPosts = applySorting(filteredPosts, sortBy);
   renderFeed(finalPosts);
